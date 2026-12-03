@@ -14,7 +14,7 @@ console.log(
 // Get today's date in America/Chicago, subtract one day, and format it as
 // YYYY-MM-DD. For example, a run on 2026-11-22 pulls 2026-11-21.
 function getYesterdayInChicago() {
-  const todayInChicago = new Date().toLocaleDateString("en-CA", {
+  const todayInChicago = new Date().toLocaledate("en-CA", {
     timeZone: "America/Chicago",
   });
   const yesterday = new Date(`${todayInChicago}T12:00:00Z`);
@@ -295,7 +295,7 @@ for (const date of dates) {
     // CURRENT DATE ONLY
     // ============================
 
-    let quickbooks = { balance: "", overdueBalance: "", status: "", openInvoices: "" }; const quickBooksEnabled = dateString >= YESTERDAY_CHICAGO; if (quickBooksEnabled && !quickBooksAuthFailed && client.quickbooksCustomerId) { try { const quickBooksResult = await getQuickBooksData(client.quickbooksCustomerId, dateString); if (quickBooksResult.success) { quickbooks = quickBooksResult; } else { const quickBooksErrorText = String(quickBooksResult.error || ""); console.log("QBO failed for " + client.name + ": " + quickBooksErrorText); if (/invalid_grant|token|unauthor|401/i.test(quickBooksErrorText)) { quickBooksAuthFailed = true; console.log("QBO AUTH FAILURE: QuickBooks authorization failed; remaining clients will skip QBO but other sources continue."); } } console.log("QBO Success: " + quickBooksResult.success); } catch (quickBooksError) { console.log("QBO failed for " + client.name + ": " + quickBooksError.message); console.log("QBO Success: false"); } } else { console.log("QBO Success: skipped"); }
+    let quickbooks = { balance: "", overdueBalance: "", status: "", openInvoices: "" }; const quickBooksEnabled = date >= YESTERDAY_CHICAGO; if (quickBooksEnabled && !quickBooksAuthFailed && client.quickbooksCustomerId) { try { const quickBooksResult = await getQuickBooksData(client.quickbooksCustomerId, date); if (quickBooksResult.success) { quickbooks = quickBooksResult; } else { const quickBooksErrorText = String(quickBooksResult.error || ""); console.log("QBO failed for " + client.name + ": " + quickBooksErrorText); if (/invalid_grant|token|unauthor|401/i.test(quickBooksErrorText)) { quickBooksAuthFailed = true; console.log("QBO AUTH FAILURE: QuickBooks authorization failed; remaining clients will skip QBO but other sources continue."); } } console.log("QBO Success: " + quickBooksResult.success); } catch (quickBooksError) { console.log("QBO failed for " + client.name + ": " + quickBooksError.message); console.log("QBO Success: false"); } } else { console.log("QBO Success: skipped"); }
 
 
     // ============================
