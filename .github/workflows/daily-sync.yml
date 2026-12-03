@@ -8,6 +8,17 @@ on:
   schedule:
     - cron: '0 10 * * *'
   workflow_dispatch:
+    inputs:
+      start_date:
+        description: 'Backfill start date YYYY-MM-DD (blank = yesterday America/Chicago)'
+        required: false
+        default: ''
+        type: string
+      end_date:
+        description: 'Backfill end date YYYY-MM-DD (blank = start date)'
+        required: false
+        default: ''
+        type: string
 
 jobs:
 
@@ -34,6 +45,8 @@ jobs:
       - name: Run Script
         run: npm run backfill
         env:
+          START_DATE: ${{ inputs.start_date }}
+          END_DATE: ${{ inputs.end_date }}
           META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
 
           GOOGLE_ADS_DEVELOPER_TOKEN: ${{ secrets.GOOGLE_ADS_DEVELOPER_TOKEN }}
