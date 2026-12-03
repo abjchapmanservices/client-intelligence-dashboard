@@ -22,11 +22,11 @@ function getYesterdayInChicago() {
   return yesterday.toISOString().slice(0, 10);
 }
 
-const START_DATE = getYesterdayInChicago();
-const END_DATE = START_DATE; const YESTERDAY_CHICAGO = getYesterdayInChicago(); let quickBooksAuthFailed = false;
+const START_DATE = process.env.START_DATE || getYesterdayInChicago();
+const END_DATE = process.env.END_DATE || START_DATE; const YESTERDAY_CHICAGO = getYesterdayInChicago(); let quickBooksAuthFailed = false;
 
 
-function getDates(start, end) {
+if (!/^\d{4}-\d{2}-\d{2}$/.test(START_DATE) || !/^\d{4}-\d{2}-\d{2}$/.test(END_DATE) || END_DATE < START_DATE) { throw new Error('Invalid START_DATE/END_DATE range: ' + START_DATE + ' to ' + END_DATE); } function getDates(start, end) {
 
   const dates = [];
 
