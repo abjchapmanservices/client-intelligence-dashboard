@@ -14,7 +14,7 @@ console.log(
 // Get today's date in America/Chicago, subtract one day, and format it as
 // YYYY-MM-DD. For example, a run on 2026-11-22 pulls 2026-11-21.
 function getYesterdayInChicago() {
-  const todayInChicago = new Date().toLocaledate("en-CA", {
+  const todayInChicago = new Date().toLocaleDateString("en-CA", {
     timeZone: "America/Chicago",
   });
   const yesterday = new Date(`${todayInChicago}T12:00:00Z`);
