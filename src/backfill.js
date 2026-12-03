@@ -2,7 +2,7 @@
 import { getMeta } from "./meta.js";
 import { getGoogleAds } from "./googleAds.js";
 import { getTeamworkData } from "./apis/teamwork.js";
-import { appendClientData, getClientsFromSheet } from "./sheets.js";
+import { appendClientData, getClientsFromSheet } from "./sheets.js"; import { getQuickBooksData } from "./quickbooks.js";
 
 
 console.log(
@@ -23,7 +23,7 @@ function getYesterdayInChicago() {
 }
 
 const START_DATE = getYesterdayInChicago();
-const END_DATE = START_DATE;
+const END_DATE = START_DATE; const YESTERDAY_CHICAGO = getYesterdayInChicago(); let quickBooksAuthFailed = false;
 
 
 function getDates(start, end) {
@@ -292,15 +292,10 @@ for (const date of dates) {
     // ============================
     // QUICKBOOKS
     // HISTORICAL DATA DISABLED
-    // UNTIL HISTORICAL LOGIC BUILT
+    // CURRENT DATE ONLY
     // ============================
 
-    const quickbooks = {
-      balance: "",
-      overdueBalance: "",
-      status: "",
-      openInvoices: ""
-    };
+    let quickbooks = { balance: "", overdueBalance: "", status: "", openInvoices: "" }; const quickBooksEnabled = dateString >= YESTERDAY_CHICAGO; if (quickBooksEnabled && !quickBooksAuthFailed && client.quickbooksCustomerId) { try { const quickBooksResult = await getQuickBooksData(client.quickbooksCustomerId, dateString); if (quickBooksResult.success) { quickbooks = quickBooksResult; } else { const quickBooksErrorText = String(quickBooksResult.error || ""); console.log("QBO failed for " + client.name + ": " + quickBooksErrorText); if (/invalid_grant|token|unauthor|401/i.test(quickBooksErrorText)) { quickBooksAuthFailed = true; console.log("QBO AUTH FAILURE: QuickBooks authorization failed; remaining clients will skip QBO but other sources continue."); } } console.log("QBO Success: " + quickBooksResult.success); } catch (quickBooksError) { console.log("QBO failed for " + client.name + ": " + quickBooksError.message); console.log("QBO Success: false"); } } else { console.log("QBO Success: skipped"); }
 
 
     // ============================
