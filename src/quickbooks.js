@@ -106,7 +106,7 @@ export async function getQuickBooksData(
 
 
     const auth =
-      await getAccessToken();
+      await (cachedAuthPromise || (cachedAuthPromise = getAccessToken()));
 
     if (
       auth.refreshToken &&
