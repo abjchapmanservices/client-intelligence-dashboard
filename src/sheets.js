@@ -67,7 +67,7 @@ function getSpreadsheetId() {
 // DAILY DATA
 // ============================================
 
-export async function appendClientData(
+let dailyDataCache = null; function normalizeDailyDateKey(value) { const text = String(value || "").trim(); const iso = text.match(/^([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})/); if (iso) { return iso[1] + "-" + iso[2].padStart(2, "0") + "-" + iso[3].padStart(2, "0"); } const us = text.match(/^([0-9]{1,2})[/]([0-9]{1,2})[/]([0-9]{4})/); if (us) { return us[3] + "-" + us[1].padStart(2, "0") + "-" + us[2].padStart(2, "0"); } return text; } export async function appendClientData(
   data
 ) {
 
@@ -109,24 +109,7 @@ export async function appendClientData(
     ]];
 
 
-    await sheets.spreadsheets.values.append({
-
-      spreadsheetId,
-
-      range:
-        "Daily Data!A:Q",
-
-      valueInputOption:
-        "USER_ENTERED",
-
-      insertDataOption:
-        "INSERT_ROWS",
-
-      requestBody: {
-        values
-      }
-
-    });
+    if (!dailyDataCache) { const existingResponse = await sheets.spreadsheets.values.get({ spreadsheetId, range: "Daily Data!A:Q" }); dailyDataCache = existingResponse.data.values || []; } const targetDateKey = normalizeDailyDateKey(data.date); const targetClient = String(data.client || "").trim(); let existingIndex = -1; let duplicateCount = 0; for (let rowIndex = 1; rowIndex < dailyDataCache.length; rowIndex++) { const row = dailyDataCache[rowIndex] || []; if (normalizeDailyDateKey(row[0]) === targetDateKey && String(row[1] || "").trim() === targetClient) { if (existingIndex === -1) { existingIndex = rowIndex; } else { duplicateCount += 1; } } } if (existingIndex >= 0) { const existingRow = dailyDataCache[existingIndex] || []; const mergedValues = values[0].map((value, colIndex) => ((value === "" || value === undefined || value === null) && existingRow[colIndex] ? existingRow[colIndex] : value)); await sheets.spreadsheets.values.update({ spreadsheetId, range: "Daily Data!A" + (existingIndex + 1) + ":Q" + (existingIndex + 1), valueInputOption: "USER_ENTERED", requestBody: { values: [mergedValues] } }); dailyDataCache[existingIndex] = mergedValues; console.log("Daily Data updated existing row " + (existingIndex + 1) + " for " + data.date + " " + data.client + (duplicateCount ? " (pre-existing duplicates: " + duplicateCount + ")" : "")); return { success: true, error: "", updated: true }; } await sheets.spreadsheets.values.append({ spreadsheetId, range: "Daily Data!A:Q", valueInputOption: "USER_ENTERED", insertDataOption: "INSERT_ROWS", requestBody: { values } }); dailyDataCache.push(values[0]);
 
 
     return {
