@@ -1,6 +1,6 @@
 import fs from "fs";
 
-async function getAccessToken() {
+let cachedAuthPromise = null; async function getAccessToken() {
 
   const clientId =
     process.env.QUICKBOOKS_CLIENT_ID;
