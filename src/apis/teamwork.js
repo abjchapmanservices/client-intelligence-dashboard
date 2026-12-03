@@ -174,15 +174,15 @@ export async function getTeamworkData(
     // EXPENSES
     // =====================================================
 
-    const expenseUrl =
+    let expensePage = 1; let expenseTotalPages = 1; let expenses = 0; do { const expenseUrl =
       `https://${siteName}.teamwork.com/expenses.json` +
-      `?startDate=${date}` +
-      `&endDate=${date}`;
+      `?startDate=${startDate.replace(/-/g, "")}` +
+      `&endDate=${date.replace(/-/g, "")}&pageSize=100`;
 
 
     const expenseResponse =
       await teamworkFetch(
-        expenseUrl,
+        expenseUrl + "&page=" + expensePage,
         {
           headers: {
             Authorization: authHeader
@@ -202,7 +202,7 @@ export async function getTeamworkData(
       await expenseResponse.json();
 
 
-    let expenses = 0;
+    /* expenses accumulate across pages */
 
 
     for (
@@ -210,21 +210,17 @@ export async function getTeamworkData(
       expenseData.expenses || []
     ) {
 
-      if (
-        String(expense["project-id"]) ===
-        String(projectId)
-      ) {
+      const expenseDateRaw = String(expense.date || expense["expense-date"] || expense["date-created"] || ""); const expenseDateMatch = expenseDateRaw.match(/([0-9]{4})-([0-9]{2})-([0-9]{2})/) || expenseDateRaw.match(/([0-9]{2})[/]([0-9]{2})[/]([0-9]{4})/) || expenseDateRaw.match(/^([0-9]{4})([0-9]{2})([0-9]{2})/); const expenseDate = !expenseDateMatch ? "" : (expenseDateMatch[1].length === 4 ? expenseDateMatch[1] + "-" + expenseDateMatch[2] + "-" + expenseDateMatch[3] : expenseDateMatch[3] + "-" + expenseDateMatch[1] + "-" + expenseDateMatch[2]); if (String(expense["project-id"]) === String(projectId) && (!expenseDate || (expenseDate >= startDate && expenseDate <= date))) {
 
-        expenses =
-          Number(expense.cost || 0);
+        expenses += Number(expense.cost || expense.amount || 0);
 
-        break;
+        /* sum all matching expenses */
       }
     }
 
 
     // =====================================================
-    // GET ALL INVOICES
+    expenseTotalPages = Number(expenseResponse.headers.get("x-pages") || expenseTotalPages); expensePage += 1; } while (expensePage <= expenseTotalPages && expensePage <= 50); // GET ALL INVOICES
     // =====================================================
 
     const invoices =
@@ -636,7 +632,7 @@ async function fetchAllInvoices() {
 
     const url =
       `https://${siteName}.teamwork.com/invoices.json` +
-      `?type=all&page=${page}`;
+      `?type=all&page=${page}&pageSize=100`;
 
 
     const response =
@@ -674,31 +670,11 @@ async function fetchAllInvoices() {
     }
 
 
-    const pagesHeader =
-      response.headers.get(
-        "x-pages"
-      );
-
-
-    if (pagesHeader) {
-
-      totalPages =
-        Number.parseInt(
-          pagesHeader,
-          10
-        ) || 1;
-
-    } else {
-
-      totalPages = 1;
-    }
-
-
-    page++;
+    const pagesHeader = response.headers.get("x-pages") || response.headers.get("x-total-pages") || response.headers.get("x-page-count"); const invoiceBatchCount = Array.isArray(data.invoices) ? data.invoices.length : 0; if (pagesHeader) { totalPages = Number.parseInt(pagesHeader, 10) || 1; } else if (invoiceBatchCount >= 100) { totalPages = page + 1; } else { totalPages = page; } page++;
 
 
   } while (
-    page <= totalPages
+    page <= totalPages && page <= 100
   );
 
 
