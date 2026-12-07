@@ -38,9 +38,9 @@ export async function getGoogleAds(
 
     if (!customerId) {
       return {
-        spend: 0,
-        impressions: 0,
-        clicks: 0,
+        spend: "",
+        impressions: "",
+        clicks: "",
         success: false,
         error: "No Google Ads ID"
       };
@@ -176,11 +176,11 @@ export async function getGoogleAds(
 
     return {
 
-      spend: 0,
+      spend: "",
 
-      impressions: 0,
+      impressions: "",
 
-      clicks: 0,
+      clicks: "",
 
       success: false,
 
