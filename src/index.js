@@ -29,7 +29,7 @@ const activeClients = clients.filter(
 );
 
 
-for (const client of activeClients) {
+let metaErrorCount = 0; let googleErrorCount = 0; for (const client of activeClients) {
 
 
   console.log("----------------------------");
@@ -73,7 +73,7 @@ for (const client of activeClients) {
 
   console.log(
     "Meta Error:",
-    meta.error
+    meta.error); if (meta.error) { metaErrorCount++; } void(0
   );
 const google =
   await getGoogleAds(
@@ -104,7 +104,7 @@ console.log(
 
 console.log(
   "Google Error:",
-  google.error
+  google.error); if (google.error && client.googleAdsId) { googleErrorCount++; console.log("GOOGLE ERROR " + client.name + " " + date + ": " + google.error); } void(0
 );
 const teamwork =
   await getTeamworkData(
@@ -231,4 +231,4 @@ console.log(
 }
 
 
-console.log("Complete");
+console.log("META ERRORS THIS RUN: " + metaErrorCount + " (existing Meta spend preserved) | GOOGLE ERRORS THIS RUN: " + googleErrorCount + " (existing Google spend preserved) | Complete");
