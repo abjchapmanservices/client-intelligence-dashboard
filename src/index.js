@@ -118,7 +118,7 @@ console.log("Teamwork Billable:", teamwork.billable);
 console.log("Teamwork Expenses:", teamwork.expenses);
 console.log("Last Invoice:", teamwork.lastInvoice);
 console.log("Teamwork Success:", teamwork.success);
-console.log("Teamwork Error:", teamwork.error);
+console.log("Teamwork Error:", teamwork.error); console.log("Teamwork Balance:", teamwork.teamworkBalance === "" || teamwork.teamworkBalance == null ? "none" : teamwork.teamworkBalance); if (teamwork.teamworkBalanceError) { console.log("Teamwork Balance Error:", teamwork.teamworkBalanceError); }
 
 
 // QUICKBOOKS
@@ -199,7 +199,7 @@ const sheetResult =
       teamwork.expenses,
 
     lastInvoice:
-      teamwork.lastInvoice,
+      teamwork.lastInvoice, teamworkBalance: teamwork.teamworkBalance,
 
     quickbooksBalance:
       quickbooks.balance,
