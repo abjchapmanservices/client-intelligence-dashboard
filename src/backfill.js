@@ -95,7 +95,7 @@ console.log(
 );
 
 
-for (const date of dates) {
+let metaErrorCount = 0; let googleErrorCount = 0; for (const date of dates) {
 
   console.log(
     "================================"
@@ -156,7 +156,7 @@ for (const date of dates) {
       meta.success
     );
 
-    if (meta.error) {
+    if (meta.error) { metaErrorCount++;
 
       console.log(
         "Meta Error:",
@@ -205,7 +205,7 @@ for (const date of dates) {
 
     console.log(
       "Google Success:",
-      google.success
+      google.success); if (google.error && client.googleAdsId) { googleErrorCount++; console.log("GOOGLE ERROR " + client.name + " " + date + ": " + google.error); } void(0
     );
 
 
@@ -387,5 +387,5 @@ for (const date of dates) {
 
 
 console.log(
-  "Historical Backfill Complete"
+  "META ERRORS THIS RUN: " + metaErrorCount + " (existing Meta spend preserved) | GOOGLE ERRORS THIS RUN: " + googleErrorCount + " (existing Google spend preserved) | Historical Backfill Complete"
 );
