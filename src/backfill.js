@@ -230,7 +230,7 @@ for (const date of dates) {
       billable: "",
       cost: "",
       expenses: "",
-      lastInvoice: "",
+      lastInvoice: "", teamworkBalance: "", teamworkBalanceError: "",
       success: false,
       error: ""
     };
@@ -273,7 +273,7 @@ for (const date of dates) {
 
     console.log(
       "Teamwork Success:",
-      teamwork.success
+      teamwork.success); if (teamwork.teamworkBalanceError) { console.log("Teamwork Balance Error:", teamwork.teamworkBalanceError); } console.log("Teamwork Balance:", teamwork.teamworkBalance === "" || teamwork.teamworkBalance == null ? "none" : teamwork.teamworkBalance
     );
 
 
@@ -341,7 +341,7 @@ for (const date of dates) {
           teamwork.expenses,
 
         lastInvoice:
-          teamwork.lastInvoice,
+          teamwork.lastInvoice, teamworkBalance: teamwork.teamworkBalance,
 
         quickbooksBalance:
           quickbooks.balance,
