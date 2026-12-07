@@ -506,12 +506,12 @@ export async function getMeta(
     }
 
 
-    if (!accessToken) {
+    if (!accessToken) { console.log("META ERROR " + client.name + " " + date + ": No Meta Token");
 
       return {
-        spend: 0,
-        impressions: 0,
-        clicks: 0,
+        spend: "",
+        impressions: "",
+        clicks: "",
         matchedCampaigns: 0,
         matchedCampaignNames: [],
         success: false,
@@ -636,13 +636,13 @@ export async function getMeta(
     };
 
 
-  } catch(error) {
+  } catch(error) { console.log("META ERROR " + client.name + " " + date + ": " + error.message);
 
     return {
 
-      spend: 0,
-      impressions: 0,
-      clicks: 0,
+      spend: "",
+      impressions: "",
+      clicks: "",
 
       matchedCampaigns: 0,
 
