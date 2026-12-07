@@ -87,7 +87,7 @@ export async function getTeamworkData(
         lastInvoiceNumber: "",
         lastInvoiceDate: "",
         lastInvoiceHours: "",
-        lastInvoiceAmount: "",
+        lastInvoiceAmount: "",        teamworkBalance: "",        teamworkBalanceError: "",
 
         success: false,
         error: "No Teamwork Project ID"
@@ -560,7 +560,7 @@ export async function getTeamworkData(
 
 
     // =====================================================
-    // RETURN
+    let teamworkBalance = ""; let teamworkBalanceError = ""; const balanceText = (inv) => [inv?.number, inv?.description, inv?.title].filter(Boolean).join(" "); let latestBalanceInvoice = null; let latestBalanceTimestamp = -Infinity; let latestBalanceCreated = -Infinity; for (const invoice of invoices) { if (String(invoice["project-id"]) !== String(projectId)) { continue; } if (!/balance/i.test(balanceText(invoice))) { continue; } let invoiceDateString = invoice["display-date"]; if (invoiceDateString && /^\d{8}$/.test(invoiceDateString)) { invoiceDateString = invoiceDateString.slice(0, 4) + "-" + invoiceDateString.slice(4, 6) + "-" + invoiceDateString.slice(6, 8); } if (!invoiceDateString) { invoiceDateString = (invoice["date-created"] || "").split("T")[0]; } if (!invoiceDateString || invoiceDateString > targetDate) { continue; } const invoiceTimestamp = new Date(invoiceDateString + "T00:00:00Z").getTime(); const createdTimestamp = new Date(invoice["date-created"] || 0).getTime(); if (invoiceTimestamp > latestBalanceTimestamp || (invoiceTimestamp === latestBalanceTimestamp && createdTimestamp > latestBalanceCreated)) { latestBalanceTimestamp = invoiceTimestamp; latestBalanceCreated = createdTimestamp; latestBalanceInvoice = invoice; } } if (latestBalanceInvoice) { const balanceDetails = await getInvoiceDetails(latestBalanceInvoice.id); const balanceAmount = Number(balanceDetails["total-cost"] ?? balanceDetails["fixed-cost"] ?? latestBalanceInvoice["fixed-cost"]); const balanceLabel = balanceText(latestBalanceInvoice) + " " + balanceText(balanceDetails); if (Number.isFinite(balanceAmount)) { if (/balance\s*\(\s*-\s*\)/i.test(balanceLabel)) { teamworkBalance = -Math.abs(balanceAmount); } else if (/balance\s*\(\s*\+\s*\)/i.test(balanceLabel)) { teamworkBalance = Math.abs(balanceAmount); } else { teamworkBalance = balanceAmount; } teamworkBalance = Math.round(teamworkBalance * 100) / 100; } else { teamworkBalanceError = "Unparseable Balance invoice amount for invoice " + (latestBalanceInvoice.number || latestBalanceInvoice.id); } } // RETURN
     // =====================================================
 
     return {
@@ -574,7 +574,7 @@ export async function getTeamworkData(
       lastInvoiceNumber,
       lastInvoiceDate,
       lastInvoiceHours,
-      lastInvoiceAmount,
+      lastInvoiceAmount, teamworkBalance, teamworkBalanceError,
 
       success: true,
       error: ""
@@ -595,7 +595,7 @@ export async function getTeamworkData(
       lastInvoiceNumber: "",
       lastInvoiceDate: "",
       lastInvoiceHours: "",
-      lastInvoiceAmount: "",
+      lastInvoiceAmount: "",        teamworkBalance: "",        teamworkBalanceError: "",
 
       success: false,
       error: error.message
