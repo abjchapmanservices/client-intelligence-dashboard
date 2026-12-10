@@ -123,7 +123,7 @@ async function main() {
   const sheets = getSheetsClient();
   const spreadsheetId = getSpreadsheetId();
   console.log("MERGE VARIANTS mode=" + (DRY_RUN ? "DRY-RUN" : "APPLY") + " range=" + START + ".." + END);
-  const rows = await getValues(sheets, spreadsheetId, "'Daily Data'!A1:Z20000");
+  const rows = await getValues(sheets, spreadsheetId, "'Daily Data'!A1:Z40000");
   const header = rows[0] || [];
   const maxCol = Math.max(19, header.length);
   console.log("Daily Data header: " + JSON.stringify(header));
@@ -199,7 +199,7 @@ async function main() {
   await sheets.spreadsheets.batchUpdate({ spreadsheetId, requestBody: { requests: sorted.map((d) => ({ deleteDimension: { range: { sheetId, dimension: "ROWS", startIndex: d.sheetRow - 1, endIndex: d.sheetRow } } })) } });
   console.log("APPLIED deletions bottom-up: " + sorted.length);
   // VERIFY
-  const rows2 = await getValues(sheets, spreadsheetId, "'Daily Data'!A1:Z20000");
+  const rows2 = await getValues(sheets, spreadsheetId, "'Daily Data'!A1:Z40000");
   const data2 = [];
   for (let i = 1; i < rows2.length; i++) { const r = pad(rows2[i], maxCol); const date = normDate(r[0]); const name = String(r[1] || "").trim(); if (name) data2.push({ sheetRow: i + 1, date, name, values: r }); }
   const in2 = data2.filter((d) => d.date >= START && d.date <= END);
