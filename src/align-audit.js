@@ -35,6 +35,21 @@ function matchAudit(mainName, audit) {
 }
 function auditIdx(col, auditName) { const esc = auditName.replace(/"/g, '""'); return "IFERROR(INDEX(AUDIT!$" + col + "$5:$" + col + "$67,MATCH(\"" + esc + "\",AUDIT!$A$5:$A$67,0)),0)"; }
 function guard(oldFormula, auditExpr) { const old = String(oldFormula || "").startsWith("=") ? String(oldFormula).slice(1) : (String(oldFormula || "") === "" ? "0" : String(oldFormula)); if (String(oldFormula).includes("AUDIT!$")) return oldFormula; return "=IF(AND($F$3=\"All Months\",$I$3=2026)," + auditExpr + "," + old + ")"; }
+function feralOFix(o) {
+  if (!o || o.includes("443-684-9050")) return null;
+  const m = o.match(/SUMIFS\(([^()]*"Feral Fitness 1"[^()]*)\)/);
+  if (!m) { console.log("FERALO WARN no SUMIFS Feral1 found in: " + o.slice(0, 400)); return null; }
+  const idx = o.indexOf(m[0]);
+  const prefix = o.slice(0, idx);
+  const args = m[1];
+  const a2 = args.replace('"Feral Fitness 1"', '"Feral Fitness 2 443-684-9050"');
+  const a3 = args.replace('"Feral Fitness 1"', '"Feral Fitness  2 443-684-9050"');
+  const suffix = o.slice(idx + m[0].length);
+  const nf = prefix + "SUMIFS(" + args + ")+SUMIFS(" + a2 + ")+SUMIFS(" + a3 + ")" + suffix;
+  console.log("FERALO old=" + o.slice(0, 250));
+  console.log("FERALO new=" + nf.slice(0, 400));
+  return nf;
+}
 async function main() {
   const s = client();
   console.log("ALIGN AUDIT mode=" + (DRY_RUN ? "DRY-RUN" : "APPLY"));
@@ -73,6 +88,8 @@ async function main() {
   set("'MAIN OVERVIEW'!AC49", "QBO Payments 2026");
   set("'MAIN OVERVIEW'!AD49", "Balance");
   set("'MAIN OVERVIEW'!AH49", "TW Balance Invoice");
+  const feralC = clients.find((c) => c.name === "Feral Fitness");
+  if (feralC) { const nf = feralOFix(String(feralC.formulas[14] || "")); if (nf) set("'MAIN OVERVIEW'!O" + feralC.row, nf); }
   let maxRow = clients[clients.length - 1].row;
   const allRows = [...clients];
   appendAudit.forEach((a) => { maxRow++; allRows.push({ row: maxRow, name: a.name, C: 0, D: 0, AE: 0, I: 0, formulas: pad([], 52), match: { audit: a, via: "appended" }, primary: true, appended: true }); });
@@ -111,22 +128,26 @@ async function main() {
   await s.spreadsheets.values.batchUpdate({ spreadsheetId: SID, requestBody: { valueInputOption: "USER_ENTERED", data: edits } });
   console.log("APPLIED edits: " + edits.length);
   await new Promise((r) => setTimeout(r, 8000));
-  const readMain = async () => { const m = await gv(s, "'MAIN OVERVIEW'!A1:AH160"); return m; };
+  const readMain = async () => await gv(s, "'MAIN OVERVIEW'!A1:AH160");
   let m = await readMain();
   const sumCol = (mm, ci) => { let t = 0; for (let i = 49; i < mm.length; i++) { const r = pad(mm[i], 52); if (r[0]) t += num(r[ci]); } return t; };
-  console.log("VERIFY AllMonths2026 Payments AC sum=" + sumCol(m, 28).toFixed(2) + " Balance AD sum=" + sumCol(m, 29).toFixed(2) + " Profit I sum=" + sumCol(m, 8).toFixed(2) + " Billable C sum=" + sumCol(m, 2).toFixed(2));
-  console.log("VERIFY top AC6=" + pad(m[5], 52)[28] + " AD6=" + pad(m[5], 52)[29] + " E6billable=" + pad(m[5], 52)[4] + " I6profit=" + pad(m[5], 52)[8]);
+  console.log("VERIFY AllMonths2026 Payments=" + sumCol(m, 28).toFixed(2) + " Balance=" + sumCol(m, 29).toFixed(2) + " Profit=" + sumCol(m, 8).toFixed(2) + " Billable=" + sumCol(m, 2).toFixed(2));
+  console.log("VERIFY top AC6=" + pad(m[5], 52)[28] + " AD6=" + pad(m[5], 52)[29] + " E6=" + pad(m[5], 52)[4] + " I6=" + pad(m[5], 52)[8]);
   const findRow = (mm, name) => { for (let i = 49; i < mm.length; i++) { if (String(pad(mm[i], 52)[0] || "").trim() === name) return pad(mm[i], 52); } return null; };
-  ["Feral Fitness", "Brazos Valley AC Services & Repair", "Cinnaholic"].forEach((n) => { const r = findRow(m, n); console.log("VERIFY " + n + " AC=" + (r ? r[28] : "MISSING") + " C=" + (r ? r[2] : "") + " D=" + (r ? r[3] : "") + " AE=" + (r ? r[30] : "") + " BalanceAD=" + (r ? r[29] : "") + " ProfitI=" + (r ? r[8] : "") + " TWB AH=" + (r ? r[33] : "")); });
+  ["Feral Fitness", "Brazos Valley AC Services & Repair", "Cinnaholic"].forEach((n) => { const r = findRow(m, n); console.log("VERIFY " + n + " AC=" + (r ? r[28] : "MISSING") + " C=" + (r ? r[2] : "") + " D=" + (r ? r[3] : "") + " AE=" + (r ? r[30] : "") + " BalanceAD=" + (r ? r[29] : "") + " ProfitI=" + (r ? r[8] : "") + " TWB=" + (r ? r[33] : "")); });
+  const daily = await gv(s, "'Daily Data'!A24001:S36000");
+  let feralNovMeta = 0; let feral15C = ""; let bvNovJ = 0;
+  daily.forEach((r) => { const dt = String(r[0] || ""); const nm = String(r[1] || "").trim(); const isNov = dt.startsWith("2026-11") || dt.startsWith("11/"); if (isNov && (nm === "Feral Fitness 1" || nm === "Feral Fitness 2 443-684-9050" || nm === "Feral Fitness  2 443-684-9050")) feralNovMeta += num(r[2]); if (dt.startsWith("2026-11-15") && nm === "Feral Fitness 2 443-684-9050") feral15C = r[2]; if (nm === "BVYSCO" && dt === "2026-11-30") bvNovJ = num(r[9]); });
+  console.log("DAILY Feral Nov Meta expected=" + feralNovMeta.toFixed(2) + " FeralNov15 C=" + feral15C + " BVYSCO Nov30 J=" + bvNovJ);
   await s.spreadsheets.values.update({ spreadsheetId: SID, range: "'MAIN OVERVIEW'!F3", valueInputOption: "USER_ENTERED", requestBody: { values: [["November"]] } });
   await new Promise((r) => setTimeout(r, 8000));
   m = await readMain();
   const bv = findRow(m, "BVYSCO"); const fe = findRow(m, "Feral Fitness");
-  console.log("VERIFY November BVYSCO C(billable)=" + (bv ? bv[2] : "MISSING") + " E(hours)=" + (bv ? bv[4] : ""));
-  console.log("VERIFY November Feral L(google)=" + (fe ? fe[11] : "MISSING") + " O(meta)=" + (fe ? fe[14] : "") + " C=" + (fe ? fe[2] : ""));
+  console.log("VERIFY November BVYSCO C=" + (bv ? bv[2] : "MISSING") + " E=" + (bv ? bv[4] : ""));
+  console.log("VERIFY November Feral L(google)=" + (fe ? fe[11] : "MISSING") + " O(meta)=" + (fe ? fe[14] : "") + " expectedMeta=" + feralNovMeta.toFixed(2));
   await s.spreadsheets.values.batchUpdate({ spreadsheetId: SID, requestBody: { valueInputOption: "USER_ENTERED", data: [{ range: "'MAIN OVERVIEW'!F3", values: [["All Months"]] }, { range: "'MAIN OVERVIEW'!I3", values: [[2026]] }] } });
   await new Promise((r) => setTimeout(r, 8000));
   m = await readMain();
-  console.log("RESTORED filters F3=" + pad(m[2], 16)[5] + " I3=" + pad(m[2], 16)[8] + " Payments=" + sumCol(m, 28).toFixed(2) + " Balance=" + sumCol(m, 29).toFixed(2) + " Profit=" + sumCol(m, 8).toFixed(2));
+  console.log("RESTORED F3=" + pad(m[2], 16)[5] + " I3=" + pad(m[2], 16)[8] + " Payments=" + sumCol(m, 28).toFixed(2) + " Balance=" + sumCol(m, 29).toFixed(2) + " Profit=" + sumCol(m, 8).toFixed(2));
 }
 main().catch((e) => { console.error("FAILED: " + e.message); console.error(e.stack); process.exit(1); });
