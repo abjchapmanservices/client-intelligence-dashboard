@@ -41,33 +41,57 @@ function mergeRows(oldRow, newRow, maxCol, ctx, conflicts) {
     if (!newEmpty && !oldEmpty && String(nv) !== String(ov)) { const on = num(ov); const nn = num(nv); if (on === null || nn === null || Math.abs(on - nn) >= 0.005) conflicts.push({ ...ctx.base, col: colLetter(i), old: ov, new: nv, kept: nv }); }
     merged[i] = nv;
   }
+  if (ctx.newName === "Feral Fitness 2 443-684-9050" && isBlankOrZero(merged[2]) && !isBlankOrZero(merged[5])) { merged[2] = merged[5]; merged[3] = merged[6]; merged[4] = merged[7]; merged[5] = ""; merged[6] = ""; merged[7] = ""; ctx.reclassified++; }
   return merged;
 }
-async function diagnose(sheets, spreadsheetId) {
-  console.log("=== DIAGNOSTICS ===");
-  const meta = await sheets.spreadsheets.get({ spreadsheetId });
-  console.log("SHEETS: " + (meta.data.sheets || []).map((s) => s.properties.title + "(gid=" + s.properties.sheetId + ")").join(" | "));
-  const main = await getValues(sheets, spreadsheetId, "'MAIN OVERVIEW'!A1:AZ130");
-  const mainF = await getValues(sheets, spreadsheetId, "'MAIN OVERVIEW'!A1:AZ130", "FORMULA");
-  for (let i = 0; i < 7 && i < main.length; i++) console.log("MAINTOP R" + (i + 1) + " " + JSON.stringify((main[i] || []).slice(0, 16)));
-  (main[48] || []).forEach((h, i) => { if (h) console.log("MAINHDR " + colLetter(i) + "=" + h); });
-  const kw = ["Feral", "DBP", "DPB", "Tewar", "BVYSCO", "Brazos", "Comfort", "Foundation", "Cinnaholic", "Chris", "Grove", "Top Point", "TPT"];
-  for (let i = 49; i < main.length; i++) {
-    const r = pad(main[i], 52); if (!r[0]) continue;
-    console.log("MAINROW R" + (i + 1) + " name=" + r[0] + " C=" + r[2] + " D=" + r[3] + " G=" + r[6] + " H=" + r[7] + " I=" + r[8] + " J=" + r[9] + " K=" + r[10] + " L=" + r[11] + " O=" + r[14] + " Y=" + r[24] + " Z=" + r[25] + " AF=" + r[31]);
-    if (kw.some((k) => String(r[0]).includes(k))) { const fr = pad(mainF[i], 52); [2, 3, 4, 6, 7, 8, 11, 14, 24, 25, 31].forEach((c) => console.log("MAINFORM R" + (i + 1) + " " + colLetter(c) + "=" + String(fr[c] || "").slice(0, 400))); }
+async function mainTotals(sheets, spreadsheetId, label) {
+  const t = await getValues(sheets, spreadsheetId, "'MAIN OVERVIEW'!A1:M7");
+  const r6 = pad(t[5], 13);
+  console.log(label + " MAIN TOTALS clients=" + r6[0] + " active=" + r6[2] + " billable=" + r6[4] + " costExp=" + r6[6] + " profit=" + r6[8] + " overdue=" + r6[10] + " adSpend=" + r6[12]);
+  return r6;
+}
+async function planMainFixes(sheets, spreadsheetId) {
+  const f = await getValues(sheets, spreadsheetId, "'MAIN OVERVIEW'!A50:AZ122", "FORMULA");
+  const vals = await getValues(sheets, spreadsheetId, "'MAIN OVERVIEW'!A50:A122");
+  const dpbRows = vals.filter((r) => String(r[0] || "").trim() === "DPB Doc*").length;
+  console.log("MAINFIX standalone DPB Doc* MAIN rows=" + dpbRows);
+  const feralOld = '{"Feral Fitness 1";"Feral Fitness 2"}';
+  const feralNew = '{"Feral Fitness 1";"Feral Fitness 2";"Feral Fitness 2 443-684-9050";"Feral Fitness  2 443-684-9050"}';
+  const dbpOld = '{"DBP Doc PLLC/Adoption and Beyond";"DPB Doc*";"Orlando DBP 993-254-1700";"Tewar DBP and Consulting, Inc.";"Tewar DBP and Consulting Inc."}';
+  const dbpNew = '{"DBP Doc PLLC/Adoption and Beyond";"Orlando DBP 993-254-1700"}';
+  const edits = [];
+  let feralCells = 0; let dbpCells = 0; let feralO = 0;
+  for (let i = 0; i < f.length; i++) {
+    const rowNum = 50 + i;
+    const r = pad(f[i], 52);
+    [2, 3, 4, 11, 14, 25, 30].forEach((c) => {
+      let v = String(r[c] || "");
+      if (!v.startsWith("=")) return;
+      let nv = v;
+      if (c === 11 || c === 14) { if (nv.includes(feralOld)) { nv = nv.split(feralOld).join(feralNew); feralCells++; } }
+      if (nv.includes(dbpOld)) { nv = nv.split(dbpOld).join(dbpNew); dbpCells++; }
+      if (nv !== v) edits.push({ range: "'MAIN OVERVIEW'!" + colLetter(c) + rowNum, values: [[nv]] });
+    });
   }
-  const audit = await getValues(sheets, spreadsheetId, "AUDIT!A1:J200");
-  audit.forEach((r, i) => { if (r[0]) console.log("AUDITROW R" + (i + 1) + " " + JSON.stringify(r)); });
-  const cs = await getValues(sheets, spreadsheetId, "'Client Source'!A1:F200");
-  cs.forEach((r, i) => { if (i === 0 || kw.some((k) => String(r[0] || "").includes(k))) console.log("CLIENTSRC R" + (i + 1) + " " + JSON.stringify(r)); });
-  console.log("CLIENTSRC total=" + cs.length);
-  const cm = await getValues(sheets, spreadsheetId, "'Campaign Matching'!A1:C100");
-  cm.forEach((r, i) => console.log("CAMPMATCH R" + (i + 1) + " " + JSON.stringify(r)));
+  const feralRowIdx = vals.findIndex((r) => String(r[0] || "").trim() === "Feral Fitness");
+  if (feralRowIdx >= 0) {
+    const rowNum = 50 + feralRowIdx;
+    const o = String(pad(f[feralRowIdx], 52)[14] || "");
+    const pat = "SUMIFS('Daily Data'!$C:$C,'Daily Data'!$B:$B,\"Feral Fitness 1\",'Daily Data'!$A:$A,\">=\"&s,'Daily Data'!$A:$A,\"<\"&e)";
+    if (o.includes(pat)) {
+      const rep = "(SUMIFS('Daily Data'!$C:$C,'Daily Data'!$B:$B,\"Feral Fitness 1\",'Daily Data'!$A:$A,\">=\"&s,'Daily Data'!$A:$A,\"<\"&e)+SUMIFS('Daily Data'!$C:$C,'Daily Data'!$B:$B,\"Feral Fitness 2 443-684-9050\",'Daily Data'!$A:$A,\">=\"&s,'Daily Data'!$A:$A,\"<\"&e)+SUMIFS('Daily Data'!$C:$C,'Daily Data'!$B:$B,\"Feral Fitness  2 443-684-9050\",'Daily Data'!$A:$A,\">=\"&s,'Daily Data'!$A:$A,\"<\"&e))";
+      const existing = edits.find((e) => e.range === "'MAIN OVERVIEW'!O" + rowNum);
+      if (existing) existing.values = [[existing.values[0][0].split(pat).join(rep)]]; else edits.push({ range: "'MAIN OVERVIEW'!O" + rowNum, values: [[o.split(pat).join(rep)]] });
+      feralO = 1;
+    } else console.log("MAINFIX WARN Feral O pattern not found: " + o.slice(0, 300));
+  }
+  console.log("MAINFIX planned edits=" + edits.length + " feralGroupCells=" + feralCells + " dbpGroupCells=" + dbpCells + " feralOCustom=" + feralO);
+  return edits;
 }
 async function main() {
   const sheets = getSheetsClient(); const spreadsheetId = getSpreadsheetId();
   console.log("MERGE VARIANTS mode=" + (DRY_RUN ? "DRY-RUN" : "APPLY") + " range=" + START + ".." + END);
+  await mainTotals(sheets, spreadsheetId, "BEFORE");
   const rows = await getDaily(sheets, spreadsheetId);
   const header = rows[0] || []; const maxCol = Math.max(19, header.length);
   console.log("Daily header: " + JSON.stringify(header));
@@ -76,12 +100,14 @@ async function main() {
   const inRange = data.filter((d) => d.date >= START && d.date <= END);
   const perDay = {}; inRange.forEach((d) => { perDay[d.date] = (perDay[d.date] || 0) + 1; });
   console.log("PER-DAY BEFORE: " + JSON.stringify(perDay));
+  const distinctBefore = {}; Object.keys(perDay).forEach((dt) => { distinctBefore[dt] = new Set(inRange.filter((d) => d.date === dt).map((d) => d.name)).size; });
+  console.log("DISTINCT BEFORE: " + JSON.stringify(distinctBefore));
   const nov30 = data.filter((d) => d.date === "2026-11-30");
   console.log("NOV30 rows=" + nov30.length + " S-populated=" + nov30.filter((d) => !isBlank(d.values[18])).length + " MetaSum=" + nov30.reduce((s, d) => s + (num(d.values[2]) || 0), 0).toFixed(2) + " MetaNonZero=" + nov30.filter((d) => (num(d.values[2]) || 0) !== 0).length);
   const ambBefore = {}; AMBIGUOUS.forEach((a) => { ambBefore[a] = inRange.filter((d) => d.name.includes(a)).length; });
   console.log("AMBIGUOUS BEFORE: " + JSON.stringify(ambBefore));
   const conflicts = []; const updates = []; const deletions = []; const renameUpdates = []; const anomalies = []; const distinctOld = new Set();
-  let mergesFound = 0; let droppedDup = 0;
+  let mergesFound = 0; let droppedDup = 0; let reclassified = 0;
   const dates = [...new Set(inRange.map((d) => d.date))].sort();
   for (const date of dates) {
     const day = inRange.filter((d) => d.date === date);
@@ -90,10 +116,10 @@ async function main() {
       olds.forEach((o) => distinctOld.add(o.name));
       if (olds.length !== 1 || news.length !== 1) { anomalies.push(date + " " + pair.oldName + "->" + pair.newName + " olds=" + olds.length + " news=" + news.length + " oldNames=" + JSON.stringify(olds.map((o) => o.name))); continue; }
       mergesFound++;
-      const ctx = { newName: pair.newName, droppedDuplicateGoogle: 0, base: { date, pair: pair.oldName + "->" + pair.newName, oldRow: olds[0].sheetRow, newRow: news[0].sheetRow } };
+      const ctx = { newName: pair.newName, droppedDuplicateGoogle: 0, reclassified: 0, base: { date, pair: pair.oldName + "->" + pair.newName, oldRow: olds[0].sheetRow, newRow: news[0].sheetRow } };
       const merged = mergeRows(olds[0].values, news[0].values, maxCol, ctx, conflicts);
-      droppedDup += ctx.droppedDuplicateGoogle;
-      if (ctx.droppedDuplicateGoogle) console.log("DROPPED-DUP-GOOGLE " + date + " " + pair.oldName + " oldFGH=" + [5, 6, 7].map((i) => olds[0].values[i]).join("/") + " newCDE=" + [2, 3, 4].map((i) => news[0].values[i]).join("/"));
+      droppedDup += ctx.droppedDuplicateGoogle; reclassified += ctx.reclassified;
+      if (ctx.reclassified) console.log("RECLASSIFY-FERAL " + date + " F->C " + merged[2]);
       updates.push({ sheetRow: news[0].sheetRow, values: merged, date, pair: pair.oldName + "->" + pair.newName, changed: merged.some((v, i) => String(v ?? "") !== String(news[0].values[i] ?? "")) });
       deletions.push({ sheetRow: olds[0].sheetRow, date, name: olds[0].name });
     }
@@ -101,14 +127,12 @@ async function main() {
   }
   console.log("DISTINCT OLD: " + JSON.stringify([...distinctOld]));
   console.log("ANOMALIES (" + anomalies.length + "): " + JSON.stringify(anomalies.slice(0, 60)));
-  console.log("COUNTS merges=" + mergesFound + " deletions=" + deletions.length + " renames=" + renameUpdates.length + " changed=" + updates.filter((u) => u.changed).length + " droppedDupGoogle=" + droppedDup);
+  console.log("COUNTS merges=" + mergesFound + " deletions=" + deletions.length + " renames=" + renameUpdates.length + " changed=" + updates.filter((u) => u.changed).length + " droppedDupGoogle=" + droppedDup + " reclassifiedFeral=" + reclassified);
   console.log("CONFLICTS (" + conflicts.length + "):");
   conflicts.slice(0, 200).forEach((c) => console.log("CONFLICT " + JSON.stringify(c)));
   const f15 = updates.find((u) => u.date === "2026-11-15" && u.pair.startsWith("Feral"));
-  if (f15) console.log("FERAL NOV15 PREVIEW C=" + f15.values[2] + " D=" + f15.values[3] + " E=" + f15.values[4] + " F=" + f15.values[5] + " G=" + f15.values[6] + " H=" + f15.values[7] + " R=" + f15.values[17] + " S=" + f15.values[18]);
-  const bv = updates.filter((u) => u.pair.endsWith("BVYSCO"));
-  console.log("BVYSCO PREVIEW I=" + bv.reduce((s, u) => s + (num(u.values[8]) || 0), 0).toFixed(2) + " J=" + bv.reduce((s, u) => s + (num(u.values[9]) || 0), 0).toFixed(2) + " K=" + bv.reduce((s, u) => s + (num(u.values[10]) || 0), 0).toFixed(2) + " L=" + bv.reduce((s, u) => s + (num(u.values[11]) || 0), 0).toFixed(2));
-  await diagnose(sheets, spreadsheetId);
+  if (f15) console.log("FERAL NOV15 PREVIEW C=" + f15.values[2] + " D=" + f15.values[3] + " E=" + f15.values[4] + " F=" + f15.values[5] + " G=" + f15.values[6] + " H=" + f15.values[7]);
+  const mainEdits = await planMainFixes(sheets, spreadsheetId);
   const gateOk = mergesFound === 66 && deletions.length === 66 && renameUpdates.length === 66;
   console.log("GATE 66/66/66: " + (gateOk ? "PASS" : "FAIL"));
   if (DRY_RUN) { console.log("DRY-RUN complete. No writes."); return; }
@@ -123,19 +147,26 @@ async function main() {
   const sorted = [...deletions].sort((a, b) => b.sheetRow - a.sheetRow);
   await sheets.spreadsheets.batchUpdate({ spreadsheetId, requestBody: { requests: sorted.map((d) => ({ deleteDimension: { range: { sheetId: dd.properties.sheetId, dimension: "ROWS", startIndex: d.sheetRow - 1, endIndex: d.sheetRow } } })) } });
   console.log("APPLIED deletions bottom-up: " + sorted.length);
+  if (mainEdits.length) { await sheets.spreadsheets.values.batchUpdate({ spreadsheetId, requestBody: { valueInputOption: "USER_ENTERED", data: mainEdits } }); console.log("APPLIED MAIN fixes: " + mainEdits.length); }
+  await new Promise((r) => setTimeout(r, 8000));
+  await mainTotals(sheets, spreadsheetId, "AFTER");
   const rows2 = await getDaily(sheets, spreadsheetId);
   const data2 = [];
   for (let i = 1; i < rows2.length; i++) { if (!rows2[i]) continue; const r = pad(rows2[i], maxCol); const name = String(r[1] || "").trim(); if (name) data2.push({ sheetRow: i + 1, date: normDate(r[0]), name, values: r }); }
   const in2 = data2.filter((d) => d.date >= START && d.date <= END);
   const per2 = {}; in2.forEach((d) => { per2[d.date] = (per2[d.date] || 0) + 1; });
   console.log("PER-DAY AFTER: " + JSON.stringify(per2));
+  const distinctAfter = {}; Object.keys(per2).forEach((dt) => { distinctAfter[dt] = new Set(in2.filter((d) => d.date === dt).map((d) => d.name)).size; });
+  console.log("DISTINCT AFTER: " + JSON.stringify(distinctAfter));
   const cnt = (n) => in2.filter((d) => d.name === n).length;
   console.log("AFTER BVYSCO=" + cnt("BVYSCO") + " DBP=" + cnt("DBP Doc PLLC/Adoption and Beyond") + " Feral443=" + cnt("Feral Fitness 2 443-684-9050") + " ComfortBCS=" + cnt("Comfort Keepers BCS") + " FoundABWMS=" + cnt("Foundation for the Advancement of Wound Care/ABWMS") + " TewarInc=" + cnt("Tewar DBP and Consulting Inc."));
-  console.log("AFTER OLD longBV=" + cnt("Brazos Valley Youth String Chamber Orchestra, LLC") + " Feral2=" + cnt("Feral Fitness 2") + " DPBprefix=" + in2.filter((d) => d.name.startsWith("DPB Doc")).length);
+  console.log("AFTER OLD longBV=" + cnt("Brazos Valley Youth String Chamber Orchestra, LLC") + " Feral2=" + cnt("Feral Fitness 2") + " DPBprefix=" + in2.filter((d) => d.name.startsWith("DPB Doc")).length + " ComfortOld=" + cnt("Comfort Keepers College Station") + " FoundOld=" + cnt("Foundation for the Advancement of Wound Care") + " TewarOld=" + cnt("Tewar DBP and Consulting, Inc."));
   const f15a = in2.find((d) => d.date === "2026-11-15" && d.name === "Feral Fitness 2 443-684-9050");
   console.log("FERAL NOV15 AFTER C=" + (f15a ? f15a.values[2] : "MISSING") + " F=" + (f15a ? f15a.values[5] : ""));
-  const bva = in2.filter((d) => d.name === "BVYSCO");
-  console.log("BVYSCO AFTER I=" + bva.reduce((s, u) => s + (num(u.values[8]) || 0), 0).toFixed(2) + " J=" + bva.reduce((s, u) => s + (num(u.values[9]) || 0), 0).toFixed(2));
-  console.log("VERIFY all82=" + Object.values(per2).every((v) => v === 82) + " days=" + Object.keys(per2).length);
+  const bv30 = data2.find((d) => d.date === "2026-11-30" && d.name === "BVYSCO");
+  console.log("BVYSCO NOV30 I=" + (bv30 ? bv30.values[8] : "MISSING") + " J=" + (bv30 ? bv30.values[9] : "") + " S=" + (bv30 ? bv30.values[18] : ""));
+  const ambAfter = {}; AMBIGUOUS.forEach((a) => { ambAfter[a] = in2.filter((d) => d.name.includes(a)).length; });
+  console.log("AMBIGUOUS AFTER: " + JSON.stringify(ambAfter) + " BEFORE: " + JSON.stringify(ambBefore));
+  console.log("VERIFY perDayValues=" + JSON.stringify([...new Set(Object.values(per2))]) + " days=" + Object.keys(per2).length);
 }
 main().catch((e) => { console.error("FAILED: " + e.message); console.error(e.stack); process.exit(1); });
