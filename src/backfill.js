@@ -303,7 +303,7 @@ let metaErrorCount = 0; let googleErrorCount = 0; for (const date of dates) {
     // ============================
 
     const sheetResult =
-      await appendClientData({
+      console.log("QuickBooks Payments YTD:", date, client.name, quickbooks.paymentsYTD); await appendClientData({
 
         date,
 
@@ -352,7 +352,7 @@ let metaErrorCount = 0; let googleErrorCount = 0; for (const date of dates) {
         quickbooksStatus:
           quickbooks.status,
 
-        quickbooksOpenInvoices:
+        quickbooksPaymentsYTD: quickbooks.paymentsYTD, quickbooksOpenInvoices:
           quickbooks.openInvoices
 
       });
