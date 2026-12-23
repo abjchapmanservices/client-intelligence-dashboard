@@ -85,7 +85,7 @@ export async function getQuickBooksData(
         balance: 0,
         overdueBalance: 0,
         status: "good",
-        openInvoices: 0,
+        openInvoices: 0, paymentsYTD: "",
         success: false,
         error:
           "No QuickBooks Customer ID"
@@ -276,7 +276,7 @@ export async function getQuickBooksData(
 
       status,
 
-      openInvoices,
+      openInvoices, paymentsYTD: await getPaymentsYTD(realmId, accessToken, customerId, date),
 
       success: true,
       error: "",
@@ -293,7 +293,7 @@ export async function getQuickBooksData(
       balance: 0,
       overdueBalance: 0,
       status: "error",
-      openInvoices: 0,
+      openInvoices: 0, paymentsYTD: "",
 
       success: false,
 
@@ -306,7 +306,7 @@ export async function getQuickBooksData(
 
 
 
-async function quickBooksQuery(
+async function getPaymentsYTD(realmId, accessToken, customerId, date) { const runDate = date && date.length === 10 ? date : new Date().toISOString().slice(0, 10); const startDate = runDate.slice(0, 4) + "-01-01"; const safeCustomerId = String(customerId).replace(/'/g, ""); let total = 0; for (let start = 1; ; start += 1000) { const query = "SELECT * FROM Payment WHERE CustomerRef = '" + safeCustomerId + "' AND TxnDate >= '" + startDate + "' AND TxnDate <= '" + runDate + "' STARTPOSITION " + start + " MAXRESULTS 1000"; const data = await quickBooksQuery(realmId, accessToken, query); const payments = data.QueryResponse?.Payment || []; for (const payment of payments) { if (payment.TxnDate >= startDate && payment.TxnDate <= runDate) total += Number(payment.TotalAmt || 0); } if (payments.length < 1000) break; } return Number(total.toFixed(2)); } async function quickBooksQuery(
   realmId,
   accessToken,
   query
