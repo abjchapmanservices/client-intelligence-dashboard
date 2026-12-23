@@ -146,7 +146,7 @@ console.log(
 );
 
 console.log(
-  "QuickBooks Open Invoices:",
+  "QuickBooks Payments YTD:", quickbooks.paymentsYTD, "QuickBooks Open Invoices:",
   quickbooks.openInvoices
 );
 
@@ -210,7 +210,7 @@ const sheetResult =
     quickbooksStatus:
       quickbooks.status,
 
-    quickbooksOpenInvoices:
+    quickbooksPaymentsYTD: quickbooks.paymentsYTD, quickbooksOpenInvoices:
       quickbooks.openInvoices
 
   });
