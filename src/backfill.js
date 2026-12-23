@@ -302,8 +302,8 @@ let metaErrorCount = 0; let googleErrorCount = 0; for (const date of dates) {
     // WRITE ROW
     // ============================
 
-    const sheetResult =
-      console.log("QuickBooks Payments YTD:", date, client.name, quickbooks.paymentsYTD); await appendClientData({
+    console.log("QuickBooks Payments YTD:", date, client.name, quickbooks.paymentsYTD); const sheetResult =
+      await appendClientData({
 
         date,
 
