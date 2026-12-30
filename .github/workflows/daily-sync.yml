@@ -20,6 +20,11 @@ on:
         default: ''
         type: string
 
+      client_filter:
+        description: 'Optional client substring e.g. BFSN (blank = all)'
+        required: false
+        default: ''
+        type: string
 jobs:
 
   run-dashboard:
@@ -47,6 +52,7 @@ jobs:
         env:
           START_DATE: ${{ inputs.start_date }}
           END_DATE: ${{ inputs.end_date }}
+          CLIENT_FILTER: ${{ inputs.client_filter }}
           META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
 
           GOOGLE_ADS_DEVELOPER_TOKEN: ${{ secrets.GOOGLE_ADS_DEVELOPER_TOKEN }}
