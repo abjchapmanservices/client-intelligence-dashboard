@@ -335,7 +335,7 @@ let metaErrorCount = 0; let googleErrorCount = 0; for (const date of dates) {
           teamwork.billable,
 
         teamworkCost:
-          teamwork.cost || "",
+          teamwork.cost ?? "",
 
         teamworkExpenses:
           teamwork.expenses,
