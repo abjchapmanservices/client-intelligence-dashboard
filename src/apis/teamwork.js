@@ -96,7 +96,7 @@ export async function getTeamworkData(
 
 
     // =====================================================
-    // DATE SETUP
+    // DATE SETUP - per-day (2026-12-30): start=end=run date so Daily I/J/K/L are that day only and SUM to Teamwork actuals. Balance invoice below stays latest snapshot.
     // =====================================================
 
     const year = date.substring(0, 4);
@@ -104,7 +104,7 @@ export async function getTeamworkData(
     const day = date.substring(8, 10);
 
     const startDate =
-      `${year}-${month}-01`;
+      `${year}-${month}-${day}`;
 
     const endDate =
       `${year}-${month}-${day}`;
