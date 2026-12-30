@@ -77,7 +77,7 @@ const dates =
 // every client in data/clients.json was active, so this preserves
 // the previous behaviour of the sync.
 const clients = await getClientsFromSheet();
-const activeClients = clients.filter(client => client.active === true);
+const activeClients = clients.filter(client => client.active === true && (!process.env.CLIENT_FILTER || client.name.toLowerCase().includes(process.env.CLIENT_FILTER.toLowerCase())));
 console.log(
   "Clients:",
   activeClients.length
