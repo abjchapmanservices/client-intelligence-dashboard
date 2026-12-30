@@ -166,7 +166,7 @@ export async function getTeamworkData(
 
     const cost =
       Number(
-        timeData.financialTotals?.totalCost || 0
+        (hours > 0 ? timeData.financialTotals?.totalCost : 0) /* API returns cumulative totalCost on zero-hour days; guard for per-day sums */ || 0
       );
 
 
